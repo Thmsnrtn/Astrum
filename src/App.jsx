@@ -653,6 +653,9 @@ const DESKTOP_MQ="(min-width: 960px)";
 // The screens were drawn for a phone, in fixed pixel sizes; on a desktop they
 // are scaled up one step so 9 px labels read at a comfortable size.
 const DESKTOP_ZOOM=1.15;
+// Inside the native Mac shell (native/mac), SwiftUI draws the sidebar and the
+// toolbar, so the web app hides its own and always takes the desktop layout.
+const NATIVE_SHELL=typeof window!=="undefined"&&!!window.__ASTRUM_NATIVE__;
 function useDesktop(){
   const [d,setD]=useState(()=>typeof window!=="undefined"&&!!window.matchMedia?.(DESKTOP_MQ).matches);
   useEffect(()=>{const m=window.matchMedia?.(DESKTOP_MQ);if(!m)return;const f=()=>setD(m.matches);m.addEventListener?.("change",f);return()=>m.removeEventListener?.("change",f);},[]);
@@ -662,12 +665,16 @@ function useDesktop(){
 export default function App(){
   const [tab,setTab]=useState(()=>{try{return localStorage.getItem("astrum_tab")||"sky";}catch{return "sky";}});
   useEffect(()=>{try{localStorage.setItem("astrum_tab",tab);}catch{}},[tab]);
+  // Native shell bridge: the SwiftUI sidebar switches rooms, and follows the
+  // room the web app is in (⌘K, links between rooms).
+  useEffect(()=>{if(!NATIVE_SHELL)return;window.astrumGo=id=>setTab(id);window.astrumSearch=()=>setCmdOpen(true);return()=>{delete window.astrumGo;delete window.astrumSearch;};},[]);
+  useEffect(()=>{if(!NATIVE_SHELL)return;try{window.webkit?.messageHandlers?.astrum?.postMessage({type:"room",id:tab});}catch{}},[tab]);
   const [workPlanet,setWork]=useState(null);
   const [fractalMode,setFractalMode]=useState("B");
   const [natalData,setNatalData]=useState(null);
   const [natalPos,setNatalPos]=useState(null);
   const [sidebarOpen,setSidebarOpen]=useState(false);
-  const desktop=useDesktop();
+  const desktop=useDesktop()||NATIVE_SHELL;
   const [profile,setProfile]=useState(null);
   const [oracleOpen,setOracleOpen]=useState(false);
   const [oracleCtx,setOracleCtx]=useState("");
@@ -791,13 +798,13 @@ export default function App(){
         </div>
       )}
       <div style={{width:"100%",maxWidth:desktop?"none":430,minHeight:"100vh",display:"flex",flexDirection:desktop?"row":"column",position:"relative",...(desktop?{zoom:DESKTOP_ZOOM}:{})}}>
-        <Sidebar tab={tab} setTab={setTab} hour={hour} eph={eph} open={desktop||sidebarOpen} setOpen={setSidebarOpen} docked={desktop}/>
+        {!NATIVE_SHELL&&<Sidebar tab={tab} setTab={setTab} hour={hour} eph={eph} open={desktop||sidebarOpen} setOpen={setSidebarOpen} docked={desktop}/>}
         {/* Desktop: the column beside the docked sidebar. Phone: display:contents, so the layout is unchanged. */}
         <div style={desktop?{flex:1,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center"}:{display:"contents"}}>
         <div style={desktop?{width:"100%",maxWidth:940,minHeight:`calc(100vh / ${DESKTOP_ZOOM})`,display:"flex",flexDirection:"column",position:"relative"}:{display:"contents"}}>
 
         {/* ── Liquid Glass Header Bar (Batch 1) ── */}
-        <div style={{height:50,background:"rgba(var(--glass-bg,8,5,22),0.78)",backdropFilter:"blur(36px) saturate(190%) brightness(1.06)",WebkitBackdropFilter:"blur(36px) saturate(190%) brightness(1.06)",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 14px",flexShrink:0,borderBottom:"1px solid rgba(var(--tint-rgb,200,175,100),0.09)",boxShadow:"0 2px 0 rgba(255,255,255,0.025),inset 0 1px 0 rgba(255,255,255,0.07)"}}>
+        {!NATIVE_SHELL&&<div style={{height:50,background:"rgba(var(--glass-bg,8,5,22),0.78)",backdropFilter:"blur(36px) saturate(190%) brightness(1.06)",WebkitBackdropFilter:"blur(36px) saturate(190%) brightness(1.06)",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 14px",flexShrink:0,borderBottom:"1px solid rgba(var(--tint-rgb,200,175,100),0.09)",boxShadow:"0 2px 0 rgba(255,255,255,0.025),inset 0 1px 0 rgba(255,255,255,0.07)"}}>
           {desktop?<span style={{width:28}}/>:<button aria-label="Open navigation" onClick={()=>setSidebarOpen(true)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",gap:4,padding:4}}>
             {[0,1,2].map(i=><div key={i} style={{width:i===2?14:20,height:1.5,background:"rgba(var(--tint-rgb,200,175,100),0.5)",borderRadius:1,transition:"width 0.2s"}}/>)}
           </button>}
@@ -815,7 +822,7 @@ export default function App(){
             <ClockText/>
             <span style={{fontSize:12,color:P[hour.planet].col,animation:"live-dot 3s ease-in-out infinite"}}>{P[hour.planet].sym}</span>
           </div>
-        </div>
+        </div>}
 
         {/* ── Astral Live Bar (Batch 4 — replaces static breadcrumb) ── */}
         <AstralLiveBar tab={tab} eph={eph} now={now} natalPos={natalPos} hour={hour}/>
