@@ -1,0 +1,54 @@
+# Astrum for Mac — native SwiftUI shell (Phase 0, Test 1: the crash test).
+# Generate the project with `xcodegen generate` in this folder; see README.md.
+name: AstrumMac
+options:
+  bundleIdPrefix: com.astrum
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    # Test 1 runs ad-hoc signed under its own identity, so it never touches
+    # the practice record of the installed app (com.astrum.app). Test 3 moves
+    # to the shared identity, after a backup.
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    # The build phase reads ../../dist, outside the project folder.
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  AstrumMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Astrum (Native Test)
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSApplicationCategoryType: public.app-category.lifestyle
+        LSMinimumSystemVersion: "26.0"
+        NSHumanReadableCopyright: AGPL-3.0
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.astrum.mac.test
+        PRODUCT_NAME: Astrum Native Test
+        GENERATE_INFOPLIST_FILE: NO
+    preBuildScripts:
+      - name: Bundle the web app
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          WEB="${SRCROOT}/../../dist"
+          if [ ! -f "$WEB/index.html" ]; then
+            echo "error: build the web app first (npm run build in the repository root)"
+            exit 1
+          fi
+          DEST="${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web"
+          mkdir -p "$DEST"
+          rsync -a --delete "$WEB/" "$DEST/"

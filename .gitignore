@@ -60,3 +60,8 @@ backups/
 *.tgz
 *.tar.gz
 *.zip
+
+# Native Mac shell: generated project and build output
+native/mac/build/
+native/mac/AstrumMac.xcodeproj/
+native/mac/Generated/
