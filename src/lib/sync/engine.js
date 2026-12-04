@@ -17,6 +17,7 @@ import { STORAGE_KEYS, rawGet, rawSet, loadJSON, saveJSON } from "../storage.js"
 import { getDeviceId, getLamport } from "./deviceId.js";
 import { loadTombstones, saveTombstones, pruneTombstones } from "./tombstones.js";
 import { mergeSnapshot } from "./merge.js";
+import { isLocalOnlyKey } from "../localOnly.js";
 
 // Keys that never travel: device identity, sync bookkeeping, volatile UI.
 const LOCAL_ONLY = new Set(["astrum_device_id", "astrum_lamport", "astrum_cmd_hist", "astrum_last_export", "astrum_schema"]);
@@ -24,7 +25,7 @@ const LOCAL_ONLY = new Set(["astrum_device_id", "astrum_lamport", "astrum_cmd_hi
 export function buildSyncEnvelope() {
   const data = {};
   for (const k of STORAGE_KEYS) {
-    if (LOCAL_ONLY.has(k) || k === "astrum_tombstones" || k === "astrum_meta") continue;
+    if (LOCAL_ONLY.has(k) || isLocalOnlyKey(k) || k === "astrum_tombstones" || k === "astrum_meta") continue;
     const v = rawGet(k);
     if (v != null) data[k] = v;
   }

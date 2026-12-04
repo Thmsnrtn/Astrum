@@ -116,6 +116,7 @@ export function mergeTombstones(a, b) {
 
 // Fold one remote snapshot into local. Returns the next local snapshot and
 // what changed. Sync-internal keys are never merged as stores.
+import { isLocalOnlyKey } from "../localOnly.js"; // pure predicate; keeps this module I/O-free
 const SKIP = new Set(["astrum_tombstones", "astrum_device_id", "astrum_sync_state"]);
 
 export function mergeSnapshot(local, remote) {
@@ -127,7 +128,7 @@ export function mergeSnapshot(local, remote) {
   const changedStores = [];
   const keys = new Set([...Object.keys(local.data || {}), ...Object.keys(remote.data || {})]);
   for (const key of keys) {
-    if (SKIP.has(key)) continue;
+    if (SKIP.has(key) || isLocalOnlyKey(key)) continue;
     const r = mergeStoreValue(key, local.data?.[key] ?? null, remote.data?.[key] ?? null,
       { localMeta: local.meta, remoteMeta: remote.meta, tombstones, ctxL, ctxR });
     if (r.value != null) data[key] = r.value;

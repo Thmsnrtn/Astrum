@@ -32,6 +32,7 @@ export const STORAGE_KEYS = [
 
 import { idbSet, idbGet, idbDelete, idbKeys, requestPersistent, hydrateDecision } from "./durable.js";
 import { requestSnapshot, nativeReadSnapshot, nativeAvailable } from "./nativeStore.js";
+import { isLocalOnlyKey, isIdbOnlyKey } from "./localOnly.js";
 
 export function rawGet(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -40,7 +41,7 @@ export function rawGet(key) {
 // Collect the whole record for the native filesystem snapshot.
 function collectAll() {
   const out = {};
-  for (const k of STORAGE_KEYS) { const v = rawGet(k); if (v != null) out[k] = v; }
+  for (const k of STORAGE_KEYS) { if (isLocalOnlyKey(k)) continue; const v = rawGet(k); if (v != null) out[k] = v; }
   return out;
 }
 
@@ -89,7 +90,10 @@ export async function initDurable() {
   try {
     // Tier 1 — IndexedDB reconciliation (survives eviction)
     const idbAll = await idbKeys();
-    const keys = new Set([...STORAGE_KEYS, ...idbAll.filter(k => typeof k === "string" && k.startsWith("astrum_"))]);
+    // IndexedDB-only stores (library data, photos, vectors, the backup ring,
+    // the sync folder handle) stay where they are: sweeping them into
+    // localStorage would blow its quota and, for the library, breach the fence.
+    const keys = new Set([...STORAGE_KEYS, ...idbAll.filter(k => typeof k === "string" && k.startsWith("astrum_") && !isIdbOnlyKey(k))]);
     for (const key of keys) {
       const ls = rawGet(key);
       const idb = await idbGet(key);
@@ -103,7 +107,7 @@ export async function initDurable() {
       const snap = await nativeReadSnapshot();
       if (snap) {
         for (const [key, val] of Object.entries(snap)) {
-          if (!key.startsWith("astrum_") || typeof val !== "string") continue;
+          if (!key.startsWith("astrum_") || typeof val !== "string" || isLocalOnlyKey(key)) continue;
           if (rawGet(key) == null) {
             try { localStorage.setItem(key, val); summary.fileRestored++; } catch {}
             idbSet(key, val); // re-seed the middle tier too

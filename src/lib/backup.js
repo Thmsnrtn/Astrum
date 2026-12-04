@@ -9,10 +9,12 @@
 // lossless regardless of each store's internal shape.
 
 import { STORAGE_KEYS, rawGet, rawSet, getSchemaVersion } from "./storage.js";
+import { isLocalOnlyKey } from "./localOnly.js";
 
 export function exportAll() {
   const data = {};
   STORAGE_KEYS.forEach(k => {
+    if (isLocalOnlyKey(k)) return; // library and device-local keys never leave
     const raw = rawGet(k);
     if (raw != null) data[k] = raw;
   });
@@ -58,7 +60,7 @@ export function importAll(jsonText, { merge = true } = {}) {
   const localMeta = loadJSON("astrum_meta", {});
   Object.entries(envelope.data).forEach(([key, raw]) => {
     if (!key.startsWith("astrum_") || typeof raw !== "string") return;
-    if (key === "astrum_tombstones" || key === "astrum_meta" || key === "astrum_device_id") return;
+    if (key === "astrum_tombstones" || key === "astrum_meta" || isLocalOnlyKey(key)) return;
     if (merge) {
       const localRaw = rawGet(key);
       const r = mergeStoreValue(key, localRaw, raw,

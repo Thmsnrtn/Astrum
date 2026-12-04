@@ -14,6 +14,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The repository is public; the owner's library is not. Runs first
+      # and needs nothing installed.
+      - name: Library fence (no media, ebooks, indexes, backups or home paths)
+        run: bash scripts/check-library-fence.sh
       - run: npm ci
       - name: Undefined-identifier check
         run: npm run lint

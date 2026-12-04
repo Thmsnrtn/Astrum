@@ -11,3 +11,52 @@ android/
 # macOS
 .DS_Store
 public/wasm/
+
+# ── Library fence ──────────────────────────────────────────────────────
+# This repository is public. The owner's library is copyrighted and
+# personal: no library file, index, cache, thumbnail, transcript or backup
+# is ever committed. scripts/check-library-fence.sh enforces this in CI.
+# Media
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.webm
+*.avi
+*.mp3
+*.m4a
+*.m4b
+*.wav
+*.flac
+*.aac
+*.ogg
+*.opus
+# Ebooks, PDFs, scans
+*.pdf
+*.epub
+*.mobi
+*.azw
+*.azw3
+*.djvu
+*.cbz
+*.cbr
+*.tif
+*.tiff
+# Indexes and databases
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+# Local configuration and build output
+*.local.json
+Local.xcconfig
+DerivedData/
+xcuserdata/
+# Backups and archives
+astrum-backup-*.json
+astrum-autobackup-*.json
+backups/
+*.tgz
+*.tar.gz
+*.zip
