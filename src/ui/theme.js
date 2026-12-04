@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 export const CSS=`
 *{box-sizing:border-box;margin:0;padding:0;}
-body{background:#04060F;}
+body{background:#04060F;font-variant-emoji:text;}
 
 /* ── Liquid Glass Token System ── */
 :root{
