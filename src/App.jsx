@@ -353,20 +353,20 @@ import { LEARN_TOPICS, FOUNDATIONS } from "./data/learn.js";
 // ═══════════════════════════════════════════════════════════════════════
 
 
-function SidebarInner({tab, setTab, hour, eph, open, setOpen}) {
+function SidebarInner({tab, setTab, hour, eph, open, setOpen, docked=false}) {
   // Backup-staleness badge on the Profile row (14-day threshold).
   const backupStale=useMemo(()=>{const d=lastExportedAt();return d==null||((Date.now()-d.getTime())/86400000)>14;},[open]);
   const p=P[hour.planet], moonVoC=eph?.voc?.isVoC;
   return (
     <>
-      {open && <div onClick={()=>setOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:200,backdropFilter:"blur(4px)"}}/>}
-      <div style={{position:"fixed",left:0,top:0,bottom:0,width:open?240:0,background:"rgba(var(--glass-bg,8,5,22),0.82)",backdropFilter:"blur(40px) saturate(200%) brightness(1.05)",WebkitBackdropFilter:"blur(40px) saturate(200%) brightness(1.05)",borderRight:"1px solid rgba(var(--tint-rgb,200,175,100),0.13)",zIndex:300,overflow:"hidden",transition:"width 0.32s cubic-bezier(0.34,1.56,0.64,1)",boxShadow:open?"12px 0 50px rgba(0,0,0,0.65),inset -1px 0 0 rgba(255,255,255,0.04)":"none"}}>
+      {open && !docked && <div onClick={()=>setOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:200,backdropFilter:"blur(4px)"}}/>}
+      <div style={{...(docked?{position:"sticky",top:0,height:`calc(100vh / ${DESKTOP_ZOOM})`,flex:"none",alignSelf:"flex-start"}:{position:"fixed",left:0,top:0,bottom:0}),width:open?(docked?248:240):0,background:"rgba(var(--glass-bg,8,5,22),0.82)",backdropFilter:"blur(40px) saturate(200%) brightness(1.05)",WebkitBackdropFilter:"blur(40px) saturate(200%) brightness(1.05)",borderRight:"1px solid rgba(var(--tint-rgb,200,175,100),0.13)",zIndex:docked?5:300,overflow:"hidden",transition:docked?"none":"width 0.32s cubic-bezier(0.34,1.56,0.64,1)",boxShadow:open&&!docked?"12px 0 50px rgba(0,0,0,0.65),inset -1px 0 0 rgba(255,255,255,0.04)":"none"}}>
         {open && (
-          <div style={{width:240,height:"100%",overflowY:"auto",display:"flex",flexDirection:"column"}}>
+          <div style={{width:docked?248:240,height:"100%",overflowY:"auto",display:"flex",flexDirection:"column"}}>
             <div style={{padding:"22px 20px 16px",borderBottom:"1px solid rgba(var(--tint-rgb),0.08)"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
                 <div style={{fontFamily:F,fontSize:13,color:GOLD,letterSpacing:6,textTransform:"uppercase"}}>ASTRUM</div>
-                <button onClick={()=>setOpen(false)} style={{background:"none",border:"none",color:"rgba(var(--tint-rgb),0.4)",fontSize:16,cursor:"pointer",padding:4}}>✕</button>
+                {!docked&&<button onClick={()=>setOpen(false)} style={{background:"none",border:"none",color:"rgba(var(--tint-rgb),0.4)",fontSize:16,cursor:"pointer",padding:4}}>✕</button>}
               </div>
               <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}>
                 <span style={{fontSize:18,color:p.col}}>{p.sym}</span>
@@ -647,6 +647,18 @@ function Welcome({onDone,setProfile}){
   );
 }
 
+// Desktop windows (the Mac app, wide browsers): the sidebar docks and the
+// content column widens. Phones and narrow windows keep the drawer layout.
+const DESKTOP_MQ="(min-width: 960px)";
+// The screens were drawn for a phone, in fixed pixel sizes; on a desktop they
+// are scaled up one step so 9 px labels read at a comfortable size.
+const DESKTOP_ZOOM=1.15;
+function useDesktop(){
+  const [d,setD]=useState(()=>typeof window!=="undefined"&&!!window.matchMedia?.(DESKTOP_MQ).matches);
+  useEffect(()=>{const m=window.matchMedia?.(DESKTOP_MQ);if(!m)return;const f=()=>setD(m.matches);m.addEventListener?.("change",f);return()=>m.removeEventListener?.("change",f);},[]);
+  return d;
+}
+
 export default function App(){
   const [tab,setTab]=useState(()=>{try{return localStorage.getItem("astrum_tab")||"sky";}catch{return "sky";}});
   useEffect(()=>{try{localStorage.setItem("astrum_tab",tab);}catch{}},[tab]);
@@ -655,6 +667,7 @@ export default function App(){
   const [natalData,setNatalData]=useState(null);
   const [natalPos,setNatalPos]=useState(null);
   const [sidebarOpen,setSidebarOpen]=useState(false);
+  const desktop=useDesktop();
   const [profile,setProfile]=useState(null);
   const [oracleOpen,setOracleOpen]=useState(false);
   const [oracleCtx,setOracleCtx]=useState("");
@@ -777,14 +790,17 @@ export default function App(){
           ✦ A new sky is available — tap to renew
         </div>
       )}
-      <div style={{width:"100%",maxWidth:430,minHeight:"100vh",display:"flex",flexDirection:"column",position:"relative"}}>
-        <Sidebar tab={tab} setTab={setTab} hour={hour} eph={eph} open={sidebarOpen} setOpen={setSidebarOpen}/>
+      <div style={{width:"100%",maxWidth:desktop?"none":430,minHeight:"100vh",display:"flex",flexDirection:desktop?"row":"column",position:"relative",...(desktop?{zoom:DESKTOP_ZOOM}:{})}}>
+        <Sidebar tab={tab} setTab={setTab} hour={hour} eph={eph} open={desktop||sidebarOpen} setOpen={setSidebarOpen} docked={desktop}/>
+        {/* Desktop: the column beside the docked sidebar. Phone: display:contents, so the layout is unchanged. */}
+        <div style={desktop?{flex:1,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center"}:{display:"contents"}}>
+        <div style={desktop?{width:"100%",maxWidth:940,minHeight:`calc(100vh / ${DESKTOP_ZOOM})`,display:"flex",flexDirection:"column",position:"relative"}:{display:"contents"}}>
 
         {/* ── Liquid Glass Header Bar (Batch 1) ── */}
         <div style={{height:50,background:"rgba(var(--glass-bg,8,5,22),0.78)",backdropFilter:"blur(36px) saturate(190%) brightness(1.06)",WebkitBackdropFilter:"blur(36px) saturate(190%) brightness(1.06)",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 14px",flexShrink:0,borderBottom:"1px solid rgba(var(--tint-rgb,200,175,100),0.09)",boxShadow:"0 2px 0 rgba(255,255,255,0.025),inset 0 1px 0 rgba(255,255,255,0.07)"}}>
-          <button aria-label="Open navigation" onClick={()=>setSidebarOpen(true)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",gap:4,padding:4}}>
+          {desktop?<span style={{width:28}}/>:<button aria-label="Open navigation" onClick={()=>setSidebarOpen(true)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",gap:4,padding:4}}>
             {[0,1,2].map(i=><div key={i} style={{width:i===2?14:20,height:1.5,background:"rgba(var(--tint-rgb,200,175,100),0.5)",borderRadius:1,transition:"width 0.2s"}}/>)}
-          </button>
+          </button>}
           {/* ASTRUM title — tap to open command palette (Batch 2) */}
           <button onClick={()=>setCmdOpen(true)} style={{background:"none",border:"none",cursor:"pointer",textAlign:"center",padding:"4px 10px",borderRadius:8,transition:"background 0.15s"}}
             onMouseEnter={e=>e.currentTarget.style.background="rgba(var(--tint-rgb,200,175,100),0.06)"}
@@ -853,6 +869,8 @@ export default function App(){
         <CommandPalette open={cmdOpen} onClose={()=>setCmdOpen(false)} setTab={(t)=>{setTab(t);setCmdOpen(false);}} natalPos={natalPos} eph={eph} onOracle={(q)=>{openOracle(q);}}/>
 
         <OraclePanel open={oracleOpen} onClose={()=>setOracleOpen(false)} context={oracleCtx} profile={profile}/>
+        </div>
+        </div>
       </div>
     </div>
     </ClockProvider>
