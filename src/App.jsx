@@ -59,6 +59,7 @@ import { groundingForAsync } from "./lib/rag.js";
 const RecallScreen = lazy(() => import("./screens/RecallScreen.jsx"));
 import { planUpcoming, composeBriefing, loadNotifyPrefs, saveNotifyPrefs, DEFAULT_NOTIFY_PREFS } from "./lib/scheduler.js";
 import { reschedule, ensurePermission } from "./lib/notify.js";
+import { pushMenuBarHour } from "./lib/menuBarHour.js";
 import { watchForUpdate } from "./lib/swUpdate.js";
 import { autoBackupNative, autoBackupWebRing } from "./lib/backup.js";
 const ReviewScreen = lazy(() => import("./screens/ReviewScreen.jsx"));
@@ -714,6 +715,8 @@ export default function App(){
   // Two-cadence time: astronomy at 30 s buckets (stable identities), wall
   // clock at 1 Hz only in the leaves that render seconds.
   const {now,eph,hour,fractal}=useAstroNow(location,fractalMode);
+  // macOS menu bar (Tauri): the ruler and minutes left, refreshed with each 30 s bucket.
+  useEffect(()=>{pushMenuBarHour(hour,now);},[hour,now]);
 
   // ── Ambient practice: plan + schedule notifications, refresh every 15 min
   const [notifyPrefs,setNotifyPrefs]=useState(loadNotifyPrefs);

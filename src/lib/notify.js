@@ -5,7 +5,7 @@
 //    even when the app is closed. iOS caps ~64 pending, so plans are ranked
 //    by priority and trimmed to 60.
 //  • Tauri desktop: @tauri-apps/plugin-notification fired from an in-app
-//    timer — the app lives in the tray, so timers survive.
+//    timer — on macOS closing the window only hides it, so timers survive.
 //  • Web PWA: Notification API from the open page. No push server, so
 //    nothing fires with the tab closed — the settings UI says so honestly.
 // reschedule() is cancel-all-then-schedule: idempotent by construction.

@@ -7,7 +7,7 @@ and fail-safe so the app degrades gracefully wherever they are absent.
 
 ## Tier 1 — unit & property tests (`npx vitest run`)
 
-~490 tests across 38 files, run twice in CI — once on the runner's UTC
+~496 tests across 39 files, run twice in CI — once on the runner's UTC
 clock and once with `TZ=America/Los_Angeles`. The load-bearing ones:
 
 - **Timekeeping** (`src/engine/timekeeping.test.js`): planetary hours, the
@@ -176,3 +176,15 @@ build on the Mac mini, in order:
    custom header's `Overlay`/`hiddenTitle` traffic-light area sits over
    empty background at that width, not over the header, so no visual
    collision is expected, but confirm on the real window manager.
+7. **Menu-bar hour and closing the window** (compile-checked on Linux; the
+   macOS-only branches are type-checked there too, except the Dock reopen,
+   which only exists on macOS):
+   - The menu bar shows the current ruler and minutes left, e.g. `♃︎ 42m`,
+     as text with no icon, within ~30 s of launch. Its menu's first row reads
+     "Hour of Jupiter · ends 13:32 · then Mars" (greyed), then **Open
+     Astrum** and **Quit Astrum**. The minutes count down; at an hour change
+     the glyph changes. With no birthplace set the row ends "· approximate".
+   - The glyph draws as text, not a colour emoji (U+FE0E).
+   - Closing the window (red button or ⌘W) hides it; the menu-bar hour keeps
+     counting and a due notification still arrives. Clicking the Dock icon or
+     **Open Astrum** brings the window back. ⌘Q or **Quit Astrum** quits.
